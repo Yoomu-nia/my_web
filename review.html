@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- 主题要在样式表之前定下来，否则刷新时会先闪一下另一种配色 -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('tsukasa-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <title>简评 · Tsukasa</title>
+  <meta name="description" content="Tsukasa 的番剧简评。">
+  <meta name="theme-color" content="#141824">
+  <link rel="icon" href="assets/avatar.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/bg-custom.jpg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="detail">
+
+  <!-- 背景层（跟首页同一套） -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg__img"></div>
+    <div class="bg__scrim"></div>
+    <div class="bg__halftone"></div>
+  </div>
+
+  <!-- 顶部导航（回首页对应的位置） -->
+  <header class="topbar">
+    <nav class="nav">
+      <a class="nav__link" href="index.html">首页</a>
+      <a class="nav__link" href="index.html#about">关于我</a>
+      <a class="nav__link" href="index.html#anime">推荐</a>
+      <a class="nav__link is-active" href="index.html#review">简评</a>
+      <a class="nav__link" href="index.html#like">点赞</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="切换到白天模式" title="切换到白天模式">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M12 2.6v2.2M12 19.2v2.2M21.4 12h-2.2M4.8 12H2.6M18.6 5.4l-1.6 1.6M7 17l-1.6 1.6M18.6 18.6L17 17M7 7L5.4 5.4"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20.5 14.3A8.4 8.4 0 1 1 9.7 3.5a6.9 6.9 0 0 0 10.8 10.8z"
+              stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- 正文：由 review.js 根据 ?id= 填充；右侧是作者卡和更多简评 -->
+  <main class="detail__main">
+    <a class="detail__back" href="index.html#review">← 返回简评列表</a>
+    <div class="detail__grid">
+      <article class="panel detail__panel" id="reviewDetail"></article>
+      <aside class="detail__side" id="reviewSide"></aside>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="theme.js"></script>
+  <script src="review.js"></script>
+</body>
+</html>
