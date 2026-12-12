@@ -417,8 +417,23 @@ img { display: block; max-width: 100%; }
   border: 1px solid rgba(var(--fg-rgb), 0.18);
 }
 
-.stars { color: var(--honey); letter-spacing: 1px; font-size: 14px; white-space: nowrap; }
-.stars i { font-style: normal; color: rgba(var(--fg-rgb), 0.22); }
+/* 评分：10 分制，显示成 5 颗星（9 分 = 4.5 颗） */
+.stars { display: inline-flex; align-items: center; gap: 1px; font-size: 14px; white-space: nowrap; }
+.stars .star { color: rgba(var(--fg-rgb), 0.22); line-height: 1; }
+.stars .star.is-full { color: var(--honey); }
+
+/* 半颗：叠一个宽 50% 的实心星上去 */
+.stars .star.is-half { position: relative; color: rgba(var(--fg-rgb), 0.22); }
+.stars .star.is-half::before {
+  content: "★";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  overflow: hidden;
+  color: var(--honey);
+}
+
 .stars b { color: var(--cream); font-weight: 700; margin-left: 6px; font-size: 13px; }
 
 /* =========================================================
@@ -1450,13 +1465,12 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 860px) {
   .topbar { padding: 12px 12px; gap: 8px; }
-  .nav__link { padding: 5px 10px; font-size: 13px; }
+  .nav__link { padding: 7px 12px; font-size: 13px; }
 
-  .pager { right: 8px; }
-  .pager__dot span { display: none; }
-  .pager__arrow { width: 34px; height: 34px; }
+  /* 手机上不显示右侧翻页条：顶部导航已经能跳，它只会占掉一条宽度 */
+  .pager { display: none; }
 
-  .page { padding: 78px 50px 52px 16px; }
+  .page { padding: 84px 20px 56px; }
 
   .vert-text { display: none; }
   .hero {
@@ -1464,20 +1478,26 @@ img { display: block; max-width: 100%; }
     align-items: flex-start;
     text-align: left;
   }
+  .hero__title { font-size: 34px; }
 
   .about { grid-template-columns: 1fr; gap: 18px; }
   .profile, .taste { padding: 24px 20px; }
-  .profile__head { gap: 16px; margin-bottom: 16px; }
-  .avatar { width: 88px; height: 88px; }
-  .profile__name { font-size: 22px; }
+  .profile__head { gap: 14px; margin-bottom: 16px; }
+  .avatar { width: 80px; height: 80px; }
+  .profile__name { font-size: 21px; }
+  .profile__role { font-size: 13px; line-height: 1.5; }
+  .profile__status { font-size: 12px; }
 
   .anime-grid { grid-template-columns: 1fr; }
   .review-grid { grid-template-columns: 1fr; }
 
-  .detail__main { width: calc(100% - 32px); padding: 96px 0 64px; }
-  .detail__panel { padding: 26px 22px 24px; }
-  .article__title { font-size: 24px; }
+  .detail__main { width: calc(100% - 32px); padding: 88px 0 64px; }
+  .detail__panel { padding: 24px 18px 22px; }
+  .article__title { font-size: 22px; }
   .article__body p { font-size: 16.5px; line-height: 1.9; }
+  .article__h2 { font-size: 19px; }
+  .article__meta { gap: 4px 14px; font-size: 12.5px; }
+  .detail__back { margin-bottom: 14px; }
 
   /* 手机上收掉桌面端的负边距补偿 */
   .anime-grid, .review-grid {

@@ -54,12 +54,19 @@ function excerptOf(review) {
   return plainText((review && review.summary) || '');
 }
 
-/* 评分 → 五颗星 */
+/* 评分（10 分制）→ 5 颗星，9 分 = 4.5 颗 */
 function starsHTML(rating) {
-  const r = Math.max(0, Math.min(5, Number(rating) || 0));
-  if (!r) return '';
-  const full = Math.round(r);
-  return `<span class="stars" aria-label="评分 ${r} 分">${'★'.repeat(full)}<i>${'★'.repeat(5 - full)}</i><b>${r.toFixed(1)}</b></span>`;
+  const score = Math.max(0, Math.min(10, Number(rating) || 0));
+  if (!score) return '';
+
+  const stars = Math.round(score) / 2;   // 0 ~ 5，按半颗对齐
+  let glyphs = '';
+  for (let i = 1; i <= 5; i++) {
+    const cls = stars >= i ? 'is-full' : stars >= i - 0.5 ? 'is-half' : '';
+    glyphs += `<span class="star ${cls}">★</span>`;
+  }
+
+  return `<span class="stars" aria-label="评分 ${score} 分，满分 10 分">${glyphs}<b>${score.toFixed(1)}</b></span>`;
 }
 
 /* =========================================================
