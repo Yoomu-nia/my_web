@@ -66,7 +66,7 @@
   /* 评分（10 分制）→ 5 颗星，9 分 = 4.5 颗（和首页保持一致） */
   function starsHTML(rating) {
     const score = Math.max(0, Math.min(10, Number(rating) || 0));
-    if (!score) return '';
+    if (rating == null || rating === '') return '';
 
     const stars = Math.round(score) / 2;   // 0 ~ 5，按半颗对齐
     let glyphs = '';
@@ -150,7 +150,6 @@
   }
 
   const r = list[index];
-  const anime = (DATA.anime || []).find((a) => a.id === r.animeId);
   const no = String(list.length - index).padStart(2, '0');
 
   document.title = r.title + ' · Tsukasa';
@@ -186,7 +185,6 @@
     <div class="article__head">
       <div class="article__tags">
         <span class="article__no">No.${no}</span>
-        ${anime ? `<a class="article__anime" href="index.html#anime">《${esc(anime.title)}》</a>` : ''}
       </div>
       <h1 class="article__title"><span>${esc(r.title)}</span></h1>
       <div class="article__meta">

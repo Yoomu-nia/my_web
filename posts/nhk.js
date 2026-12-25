@@ -8,7 +8,6 @@
      4. 在 data.js 的 reviews 里加一条索引：
           {
             id: "r5",
-            animeId: "bocchi",
             title: "文章标题",
             date: "2026-12-20",
             rating: 4.5,

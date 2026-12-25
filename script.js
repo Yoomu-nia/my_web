@@ -1,9 +1,8 @@
 /* =========================================================
    Tsukasa 的动漫小站 · 交互脚本
    1) 把 data.js 里的内容渲染到页面上
-   2) 详情弹窗（番剧 / 简评）
-   3) 全屏翻页（滚轮 / 键盘 / 按钮 / 导航）
-   4) 点赞（Cloudflare Worker 接口）
+   2) 导航与滚动
+   3) 点赞（Cloudflare Worker 接口）
    ========================================================= */
 
 const DATA = window.SITE_DATA || {};
@@ -57,7 +56,7 @@ function excerptOf(review) {
 /* 评分（10 分制）→ 5 颗星，9 分 = 4.5 颗 */
 function starsHTML(rating) {
   const score = Math.max(0, Math.min(10, Number(rating) || 0));
-  if (!score) return '';
+  if (rating == null || rating === '') return '';
 
   const stars = Math.round(score) / 2;   // 0 ~ 5，按半颗对齐
   let glyphs = '';
@@ -106,6 +105,74 @@ function observeReveals(root) {
    ========================================================= */
 
 /* ---------- 关于我 ---------- */
+// 社交账号仅使用 data.js 中配置的公开主页。
+function socialLinks() {
+  const accounts = DATA.accounts || {};
+  const links = [
+    ['github', 'GitHub', 'https://github.com/', '<path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.06c-3.06.67-3.7-1.3-3.7-1.3-.5-1.26-1.22-1.6-1.22-1.6-1-.68.08-.67.08-.67 1.1.08 1.69 1.14 1.69 1.14.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.96-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.52 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91.7.78 1.13 1.76 1.13 2.96 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.02c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/>'],
+    ['bangumi', 'Bangumi', 'https://bangumi.tv/user/', '<rect x="2" y="5" width="20" height="16" rx="5"/><path d="M6 12h2m8 0h2m-9 3q3 4 6 0M12 5l4-4"/>'],
+    ['bilibili', '哔哩哔哩', 'https://space.bilibili.com/', '<rect x="2" y="6" width="20" height="15" rx="4"/><path d="M6 2l4 4m8-4-4 4m-6 6v3m8-3v3"/>']
+  ];
+  return links.filter(([key]) => accounts[key]).map(([key, label, url, icon]) =>
+    `<a href="${url + encodeURIComponent(accounts[key])}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${icon}</svg></a>`
+  ).join('');
+}
+
+function renderActivity() {
+  const box = $('#activityBox');
+  const log = window.WATCH_LOG;
+  const synced = log && log.user === DATA.accounts.bangumi && log.date;
+  const end = new Date((synced || new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10)) + 'T00:00:00Z');
+  const weeks = 17;
+  const last = (end.getUTCDay() + 6) % 7;
+  const cells = [], months = [];
+  let total = 0, active = 0, previous = 0;
+  for (let i = 0; i < weeks * 7; i++) {
+    const day = new Date(+end + (i - (weeks - 1) * 7 - last) * 86400000);
+    const key = day.toISOString().slice(0, 10);
+    if (day > end) break;
+    // 每列以周四所属月份为准，跨月周归到天数更多的那一月。
+    if (i % 7 === 0) {
+      const mid = new Date(Math.min(+end, +day + 3 * 86400000));
+      const month = mid.getUTCMonth() + 1;
+      if (month !== previous && i < (weeks - 1) * 7) {
+        months.push(`<span style="grid-column:${1+i/7}">${month}月</span>`);
+        previous = month;
+      }
+    }
+    const count = synced ? log.days[key] || 0 : 0;
+    total += count;
+    if (count) active++;
+    const label = key + (synced ? ' · ' + count + ' 次进度更新' : ' · 暂无数据');
+    cells.push(`<button type="button" data-level="${Math.min(count,4)}" aria-label="${label}" title="${label}" tabindex="${key === synced ? 0 : -1}"></button>`);
+  }
+  box.innerHTML = `<header><h2>追番日历</h2><span>近 ${weeks} 周</span></header>
+    <p class="stats">${synced ? `<b>${active}</b> 天有记录　<b>${total}</b> 次进度更新` : '暂无观看记录'}</p>
+    <div class="calendar">
+      <div class="months">${months.join('')}</div>
+      <div class="weekdays"><span>一</span><span>三</span><span>五</span><span>日</span></div>
+      <div class="days">${cells.join('')}</div>
+    </div>
+    <div class="legend">少 ${[0,1,2,3,4].map(n=>`<i data-level="${n}"></i>`).join('')} 多</div>
+    <p class="activity-note">${synced ? 'Bangumi · 截至 ' + synced : 'Bangumi · 暂未同步'}</p>`;
+  const days = $('.days', box);
+  const note = $('.activity-note', box);
+  const base = note.textContent;
+  const show = e => { if (e.target.title) note.textContent = e.target.title; };
+  for (const type of ['pointerover','focusin','click']) days.addEventListener(type, show);
+  days.addEventListener('pointerleave', () => { note.textContent = base; });
+  days.addEventListener('focusout', () => { note.textContent = base; });
+  days.addEventListener('keydown', e => {
+    const step = { ArrowUp:-1, ArrowDown:1, ArrowLeft:-7, ArrowRight:7 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = days.children[Array.from(days.children).indexOf(e.target) + step];
+    if (next) { e.target.tabIndex = -1; next.tabIndex = 0; next.focus(); }
+  });
+}
+
+
 function renderProfile() {
   const p = DATA.profile;
   const box = $('#profileBox');
@@ -125,7 +192,7 @@ function renderProfile() {
       <div>
         <h2 class="profile__name">${rich(p.name)}</h2>
         <p class="profile__role">${rich(p.role)}</p>
-        <p class="profile__status"><span class="status-dot"></span>${rich(p.status)}</p>
+        <div class="social">${socialLinks()}</div>
       </div>
     </div>
     <div class="profile__bio">${bio}</div>
@@ -135,39 +202,6 @@ function renderProfile() {
         <span class="like-icon">♥</span>
         <span id="likeCount">…</span>
       </button>
-    </div>
-  `;
-}
-
-/* ---------- 我的口味 ---------- */
-function renderTaste() {
-  const t = DATA.taste;
-  const box = $('#tasteBox');
-  if (!t || !box) return;
-
-  const genres = (t.genres || [])
-    .map((g) => `
-      <li class="genre">
-        <span class="genre__name">${esc(g.name)}</span>
-        <span class="genre__bar"><i style="--w:${Math.max(0, Math.min(100, Number(g.score) || 0))}%"></i></span>
-        <span class="genre__num">${esc(g.score)}</span>
-      </li>`)
-    .join('');
-
-  const love = (t.love || []).map((x) => `<span class="chip chip--love">${esc(x)}</span>`).join('');
-  const dislike = (t.dislike || []).map((x) => `<span class="chip chip--no">${esc(x)}</span>`).join('');
-
-  box.innerHTML = `
-    <h3 class="taste__title">TAGs</h3>
-    <p class="taste__sub"> </p>
-    <ul class="genres">${genres}</ul>
-    <div class="taste__block">
-      <p class="taste__label">偏爱元素</p>
-      <div class="chips">${love}</div>
-    </div>
-    <div class="taste__block">
-      <p class="taste__label">不喜欢</p>
-      <div class="chips">${dislike}</div>
     </div>
   `;
 }
@@ -186,16 +220,13 @@ function renderAnime() {
 
   grid.innerHTML = list
     .map((a, i) => `
-      <article class="acard reveal" style="--d:${Math.min(0.12 + i * 0.06, 0.5)}s" tabindex="0" role="button"
-               data-anime="${esc(a.id)}" aria-label="${esc(a.title)}，点击查看简介">
+      <article class="acard reveal" style="--d:${Math.min(0.12 + i * 0.06, 0.5)}s">
         <div class="acard__cover">
           <img src="${esc(a.cover)}" alt="${esc(a.title)} 封面" loading="lazy">
         </div>
         <div class="acard__body">
           <h3 class="acard__title">${esc(a.title)}</h3>
-          <p class="acard__jp">${esc(a.original)}${a.year ? ' · ' + esc(a.year) : ''}</p>
           ${a.oneLine ? `<p class="acard__line">${esc(a.oneLine)}</p>` : ''}
-          <div class="chips">${(a.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
         </div>
       </article>`)
     .join('');
@@ -221,26 +252,25 @@ function renderReviews() {
 
   grid.innerHTML = list
     .map((r, i) => {
-      const anime = (DATA.anime || []).find((a) => a.id === r.animeId);
       const no = String(list.length - i).padStart(2, '0');
       // 整张卡片就是一个链接：详情在 review.html 里展示，
       // 直接点 = 当前页打开；Ctrl/⌘ 点或中键 = 新标签页打开
       return `
         <a class="rcard reveal" style="--d:${Math.min(0.14 + i * 0.07, 0.5)}s"
            href="review.html?id=${encodeURIComponent(r.id)}" aria-label="简评：${esc(r.title)}">
-          <div class="rcard__top">
-            <span class="rcard__no">No.${no}</span>
-            <time datetime="${esc(r.date)}">${esc(r.date)}</time>
-          </div>
-          <h3 class="rcard__title">${esc(r.title)}</h3>
-          <p class="rcard__meta">
-            ${anime ? `<span>《${esc(anime.title)}》</span>` : ''}
+          ${r.cover ? `<img class="rcard__cover" loading="lazy" src="${esc(r.cover)}" alt="">` : ''}
+          <div class="rcard__body">
+            <div class="rcard__top">
+              <span class="rcard__no">No.${no}</span>
+              <time datetime="${esc(r.date)}">${esc(r.date)}</time>
+            </div>
+            <h3 class="rcard__title">${esc(r.title)}</h3>
             ${starsHTML(r.rating)}
-          </p>
-          <p class="rcard__excerpt">${esc(excerptOf(r))}</p>
-          <div class="rcard__foot">
-            <div class="chips">${(r.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
-            <span class="rcard__more">阅读全文 →</span>
+            <p class="rcard__excerpt">${esc(excerptOf(r))}</p>
+            <div class="rcard__foot">
+              <div class="chips">${(r.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+              <span class="rcard__more">阅读全文 →</span>
+            </div>
           </div>
         </a>`;
     })
@@ -248,85 +278,8 @@ function renderReviews() {
 
   observeReveals(grid);
 }
-
-/* =========================================================
-   2. 详情弹窗
-   ========================================================= */
-const modal = $('#modal');
-const modalBody = $('#modalBody');
-let lastFocused = null;
-
-function isModalOpen() {
-  return modal && !modal.hidden;
-}
-
-function openModal(html) {
-  if (!modal) return;
-  modalBody.innerHTML = html;
-  modal.hidden = false;
-  lastFocused = document.activeElement;
-  modalBody.parentElement.scrollTop = 0;
-  const closeBtn = $('.modal__close', modal);
-  if (closeBtn) closeBtn.focus({ preventScroll: true });
-}
-
-function closeModal() {
-  if (!isModalOpen()) return;
-  modal.hidden = true;
-  if (lastFocused && lastFocused.focus) lastFocused.focus({ preventScroll: true });
-}
-
-function openAnime(id) {
-  const a = (DATA.anime || []).find((x) => x.id === id);
-  if (!a) return;
-
-  openModal(`
-    <div class="modal__head">
-      <div class="modal__cover"><img src="${esc(a.cover)}" alt="${esc(a.title)} 封面"></div>
-      <div>
-        <h2 class="modal__title" id="modalTitle">${esc(a.title)}</h2>
-        <p class="modal__jp">${esc(a.original)}${a.year ? ' · ' + esc(a.year) : ''}</p>
-        ${a.oneLine ? `<p class="modal__line">${esc(a.oneLine)}</p>` : ''}
-      </div>
-    </div>
-    <div class="chips">${(a.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
-  `);
-}
-
-/* 简评详情改成独立页面：review.html?id=xxx */
-function openReviewPage(id) {
-  location.href = 'review.html?id=' + encodeURIComponent(id);
-}
-
-/* 点击打开；点遮罩、右上角 ×、按 Esc 关闭 */
-document.addEventListener('click', (e) => {
-  const closeEl = e.target.closest('[data-close]');
-  if (closeEl) { closeModal(); return; }
-
-  const animeEl = e.target.closest('[data-anime]');
-  if (animeEl) { openAnime(animeEl.dataset.anime); return; }
-
-  // 其它地方遗留的「读全文 →」
-  const reviewEl = e.target.closest('[data-review]');
-  if (reviewEl) { openReviewPage(reviewEl.dataset.review); return; }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && isModalOpen()) { e.preventDefault(); closeModal(); return; }
-  if ((e.key === 'Enter' || e.key === ' ') && !isModalOpen()) {
-    const card = e.target.closest('.acard');   // 简评卡片现在是真链接，浏览器自己处理回车
-    if (card && card.dataset.anime) {
-      e.preventDefault();
-      openAnime(card.dataset.anime);
-    }
-  }
-});
-
-/* =========================================================
-   启动：先把内容渲染出来，再初始化分页状态
-   ========================================================= */
 renderProfile();
-renderTaste();
+renderActivity();
 renderAnime();
 renderReviews();
 
@@ -403,6 +356,7 @@ observeReveals();
   function goTo(i, smooth = true) {
     const el = pages[clamp(i)];
     if (!el) return;
+    if (smooth) history.replaceState(null, '', '#' + el.id);
     el.scrollIntoView({
       behavior: smooth && !reducedMotion.matches ? 'smooth' : 'auto',
       block: 'start'

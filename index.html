@@ -71,7 +71,7 @@
     </button>
   </aside>
 
-  <!-- ============ 主体：五屏，一屏一页 ============ -->
+  <!-- ============ 主体：五屏，连续滚动 ============ -->
   <main class="scroller" id="scroller">
 
     <!-- 第 1 屏：封面 -->
@@ -79,22 +79,22 @@
       <span class="vert-text" aria-hidden="true">アニメ・レビュー</span>
 
       <div class="hero">
-        <h1 class="hero__title reveal" style="--d:.2s">
-          <span>つかさ   の</span><span class="hero__accent">アニメ- </span>
+        <h1 lang="ja" class="hero__title reveal" style="--d:.2s">
+          <span>つかさの</span><span class="hero__accent">アニメ手帳</span>
         </h1>
       </div>
 
-      <button class="scroll-hint reveal" style="--d:.6s" type="button" data-goto="1" aria-label="向下翻页">
+      <button class="scroll-hint" type="button" data-goto="1" aria-label="向下翻页">
         <span class="scroll-hint__mouse"><span></span></span>
-        <span class="scroll-hint__text">ROLL</span>
+        <span class="scroll-hint__text">SCROLL</span>
       </button>
     </section>
 
-    <!-- 第 2 屏：关于我 + 我的口味（内容来自 data.js） -->
+    <!-- 第 2 屏：关于我 + 追番记录（内容来自 data.js） -->
     <section class="page page--about" id="about">
       <div class="about">
         <article class="panel profile reveal" style="--d:.05s" id="profileBox"></article>
-        <article class="panel taste reveal"  style="--d:.18s" id="tasteBox"></article>
+        <article class="panel activity reveal"  style="--d:.18s" id="activityBox"></article>
       </div>
     </section>
 
@@ -128,15 +128,7 @@
 
   </main>
 
-  <!-- ============ 详情弹窗（点番剧卡片 / 简评时弹出） ============ -->
-  <div class="modal" id="modal" hidden>
-    <div class="modal__backdrop" data-close></div>
-    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <button class="modal__close" type="button" data-close aria-label="关闭">×</button>
-      <div class="modal__body" id="modalBody"></div>
-    </div>
-  </div>
-
+  <script src="activity.js"></script>
   <script src="data.js"></script>
   <script src="theme.js"></script>
   <script src="script.js"></script>
